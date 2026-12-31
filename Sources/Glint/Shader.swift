@@ -81,7 +81,7 @@ enum Shader {
                 float rim = pow(1.0 - n.z, 1.6);
                 float3 rgb = float3(0.0);
                 float alpha = 1.0;
-                float4 outline = float4(0.0, 0.0, 0.0, 0.22);       // hairline just outside the edge
+                float4 outline = float4(0.0, 0.0, 0.0, 0.30);       // hairline just outside the edge
                 float outlineWidth = 0.7;
 
                 if (material == 0) {                                // glass

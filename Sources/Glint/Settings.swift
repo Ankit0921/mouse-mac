@@ -14,7 +14,7 @@ enum Feel: Int, CaseIterable, Identifiable {
 
     /// Spring frequency (rad/s), damping ratio, and how far the shape stretches while it catches up.
     var spring: (omega: Double, zeta: Double, stretch: Double) {
-        [(80, 1.0, 0.10), (40, 0.9, 0.24), (28, 0.72, 0.48)][rawValue]
+        [(600, 1.0, 0.0), (220, 1.0, 0.08), (90, 0.85, 0.25)][rawValue]   // trails the hand by about 3, 9 and 22 ms
     }
 }
 
@@ -34,9 +34,9 @@ final class Settings: ObservableObject {
     @Published var shake: Bool { didSet { store.set(shake, forKey: "shake") } }
 
     private init() {
-        store.register(defaults: ["feel": Feel.liquid.rawValue, "scale": 1.0, "badges": true, "hideWhileTyping": true, "shake": true])
-        material = Material(rawValue: store.integer(forKey: "material")) ?? .glass
-        feel = Feel(rawValue: store.integer(forKey: "feel")) ?? .liquid
+        store.register(defaults: ["material": Material.ink.rawValue, "feel": Feel.smooth.rawValue, "scale": 1.0, "badges": true, "hideWhileTyping": true, "shake": true])
+        material = Material(rawValue: store.integer(forKey: "material")) ?? .ink
+        feel = Feel(rawValue: store.integer(forKey: "feel")) ?? .smooth
         scale = min(max(store.double(forKey: "scale"), Self.scaleRange.lowerBound), Self.scaleRange.upperBound)
         badges = store.bool(forKey: "badges")
         hideWhileTyping = store.bool(forKey: "hideWhileTyping")

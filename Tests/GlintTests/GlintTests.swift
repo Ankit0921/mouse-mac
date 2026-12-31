@@ -29,17 +29,24 @@ final class GlintTests: XCTestCase {
         XCTAssertLessThan(worst, 2000)
     }
 
-    func testLiquidOvershootsAndCrispDoesNot() {
-        func peak(_ feel: Feel) -> CGFloat {
+    /// A soft spring reads as drag delay and as missing the target: the cursor has to stay with the hand.
+    func testEveryFeelKeepsUpAndNeverOvershoots() {
+        for feel in Feel.allCases {
             var spring = Spring(), peak: CGFloat = 0
             for _ in 0..<240 {
                 spring.step(to: CGPoint(x: 100, y: 0), dt: 1.0 / 120, omega: feel.spring.omega, zeta: feel.spring.zeta)
                 peak = max(peak, spring.pos.x)
             }
-            return peak
+            XCTAssertLessThan(peak, 101, "\(feel.title) overshoots")
         }
-        XCTAssertGreaterThan(peak(.liquid), 102)
-        XCTAssertLessThanOrEqual(peak(.crisp), 100.5)
+        // Behind a hand sweeping at 1500 points a second, the default feel trails by under 20 points.
+        var spring = Spring(), x = 0.0
+        let feel = Settings.shared.feel.spring
+        for _ in 0..<240 {
+            x += 1500.0 / 120
+            spring.step(to: CGPoint(x: x, y: 0), dt: 1.0 / 120, omega: feel.omega, zeta: feel.zeta)
+        }
+        XCTAssertLessThan(x - spring.pos.x, 20)
     }
 
     func testSpringSnapsWhenThePointerIsWarped() {
@@ -82,9 +89,10 @@ final class GlintTests: XCTestCase {
     func testArrowTipSitsOnTheHotspot() {
         let sdf = Shapes.sdf(.arrow)
         XCTAssertEqual(distance(sdf, 0, 0), 0, accuracy: 0.8)     // the tip touches the hotspot
-        XCTAssertGreaterThan(distance(sdf, 9, 9), 2)              // the body is below and to the right
+        XCTAssertGreaterThan(distance(sdf, 4, 10), 2)             // the body hangs below the tip
         XCTAssertLessThan(distance(sdf, -5, -5), -3)              // nothing above or to the left
-        XCTAssertLessThan(distance(sdf, 20, 20), 0)               // the notch between the wings
+        XCTAssertLessThan(distance(sdf, -3, 12), 0)               // the left edge is straight, as on the ordinary pointer
+        XCTAssertLessThan(distance(sdf, 10, 22), 0)               // no tail
     }
 
     func testEveryShapeIsDrawnAndStaysInsideItsCanvas() {

@@ -9,7 +9,7 @@ import SwiftUI
 final class Engine: NSObject {
     static let shared = Engine()
     private static let shakeScale = 2.4
-    private static let baseSize = 0.8   // 100% in the panel: close to the size of the stock macOS arrow
+    private static let baseSize = 0.7   // 100% in the panel: the size of the stock macOS arrow, without its tail
 
     private let settings = Settings.shared
     private let catalog = CursorCatalog()
@@ -25,7 +25,7 @@ final class Engine: NSObject {
 
     // Settings, copied in apply(). Reading @Published values 120 times a second is surprisingly costly.
     private var material = Material.glass
-    private var feel = Feel.liquid.spring
+    private var feel = Feel.smooth.spring
     private var scale = 1.0
     private var wantBadges = true, hideWhileTyping = true, showDot = false, shakeToFind = true
 
@@ -99,10 +99,13 @@ final class Engine: NSObject {
             self?.micFlashUntil = CACurrentMediaTime() + 1.6
         }
 
-        // Waking up and unlocking can bring the real pointer back: hide it again after each.
+        // macOS brings the real pointer back whenever another app comes forward, and after waking or
+        // unlocking: hide it again at once. slowChecks() repeats the hide for the cases nobody announces.
         let workspace = NSWorkspace.shared.notificationCenter
-        workspace.addObserver(self, selector: #selector(rehide), name: NSWorkspace.screensDidWakeNotification, object: nil)
-        workspace.addObserver(self, selector: #selector(rehide), name: NSWorkspace.sessionDidBecomeActiveNotification, object: nil)
+        for name in [NSWorkspace.didActivateApplicationNotification, NSWorkspace.screensDidWakeNotification,
+                     NSWorkspace.sessionDidBecomeActiveNotification] {
+            workspace.addObserver(self, selector: #selector(rehide), name: name, object: nil)
+        }
         DistributedNotificationCenter.default().addObserver(self, selector: #selector(rehide), name: .init("com.apple.screenIsUnlocked"), object: nil)
 
         subscription = settings.objectWillChange.sink { [weak self] in
@@ -151,7 +154,9 @@ final class Engine: NSObject {
     // MARK: - every frame
 
     @objc private func tick(_ link: CADisplayLink) {
-        let now = CACurrentMediaTime()
+        // When this frame will be on screen, not when the callback happened to run: the callback's own
+        // timing wobbles by a couple of milliseconds, which would show as uneven steps.
+        let now = link.targetTimestamp
         let dt = min(max(now - lastTick, 0.001), 1.0 / 30)
         lastTick = now
 
@@ -297,7 +302,12 @@ final class Engine: NSObject {
             idleChecked = false
             idleFullScreen = false
         }
-        if slowCount % 3 == 0 { updateBadge(now) }
+        if slowCount % 3 == 0 {
+            updateBadge(now)
+            // Hiding an already hidden pointer shows nothing, so this is safe to repeat. Each call adds
+            // to a count that showing has to undo, so every five minutes the pile is cleared.
+            if active { slowCount % 3000 == 0 ? rehide() : SystemCursor.hide() }
+        }
         if slowCount % 10 == 0 { updateCapture() }
     }
 
@@ -385,7 +395,7 @@ struct BadgeView: View {
                     .background(Circle().fill(badge.color).shadow(color: .black.opacity(0.3), radius: 2, y: 1))
                     .overlay(Circle().strokeBorder(.white.opacity(0.4), lineWidth: 0.75))
                     .scaleEffect(model.scale.squareRoot())
-                    .offset(x: 27 * model.scale, y: 27 * model.scale)
+                    .offset(x: 21 * model.scale, y: 26 * model.scale)
                     .transition(.scale(scale: 0.2).combined(with: .opacity))
                     .id(badge)
             }

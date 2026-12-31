@@ -21,8 +21,9 @@ enum Shapes {
         c.setLineCap(.round)
         switch kind {
         case .arrow:
+            // The head of the ordinary pointer, straight left edge and all, without its tail.
             // The rounded tip lands on the hotspot, so the first vertex sits a little outside it.
-            poly(c, [(-2.4, -2.4, 1.8), (26.1, 10.8, 2.3), (14.2, 14.2, 3.0), (10.8, 26.1, 2.3)])
+            poly(c, [(-0.6, -1.5, 1.0), (16.4, 15.9, 1.6), (6.1, 16.5, 1.2), (-0.6, 22.5, 1.6)])
         case .hand:
             cap(c, 0, 3.8, 0, 20, 7.6)                                         // index finger
             cap(c, 7.3, 11.5, 7.3, 22, 7.0)
